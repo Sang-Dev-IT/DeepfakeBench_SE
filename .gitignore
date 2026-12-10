@@ -3,5 +3,14 @@
 *.vscode*
 *.pyc
 *.pth
+dashboard/target/
 *.pt
 *.dat
+
+# secrets, data, run outputs and local tool state
+.env
+datasets/
+logs/
+dist/
+.playwright-mcp/
+.claude/

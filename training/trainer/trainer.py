@@ -30,6 +30,7 @@ from torch import distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from sklearn import metrics
 from metrics.utils import get_test_metrics
+from dashboard_sink import create_sink
 
 FFpp_pool=['FaceForensics++','FF-DF','FF-F2F','FF-FS','FF-NT']#
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -81,6 +82,8 @@ class Trainer(object):
                 self.config['model_name'] + task_str + '_' + self.timenow
             )
         os.makedirs(self.log_dir, exist_ok=True)
+        # optional JSONL feed for the Rust dashboard (dashboard/); never raises into training
+        self.dashboard = create_sink(config, self.log_dir, logger)
 
     def get_writer(self, phase, dataset_key, metric_key):
         writer_key = f"{phase}-{dataset_key}-{metric_key}"
@@ -228,6 +231,7 @@ class Trainer(object):
 
         test_step = len(train_data_loader) // times_per_epoch    # test 10 times per epoch
         step_cnt = epoch * len(train_data_loader)
+        self.dashboard.run_start(self.config, len(train_data_loader))
 
         # save the training data_dict
         data_dict = train_data_loader.dataset.data_dict
@@ -263,6 +267,10 @@ class Trainer(object):
             ## store loss
             for name, value in losses.items():
                 train_recorder_loss[name].update(value)
+
+            # dashboard feed: per-batch values every `dashboard_every` iterations
+            if self.dashboard.should_log(iteration):
+                self.dashboard.train(epoch, step_cnt, self.optimizer, losses, batch_metrics)
 
             # run tensorboard to visualize the training process
             if iteration % 300 == 0 and self.config['local_rank']==0:
@@ -416,6 +424,7 @@ class Trainer(object):
             writer.add_scalar(f'test_metrics/acc_real', acc_real, global_step=step)
             writer.add_scalar(f'test_metrics/acc_fake', acc_fake, global_step=step)
         self.logger.info(metric_str)
+        self.dashboard.test(epoch, step, key, metric_one_dataset, improved)
     def test_epoch(self, epoch, iteration, test_data_loaders, step):
         # set model to eval mode
         self.setEval()
@@ -447,6 +456,8 @@ class Trainer(object):
                     metric_str += f"testing-metric, {k}: {v}    "
                 self.logger.info(metric_str)
                 continue
+            self.dashboard.samples(key, step, data_dict['image'], metric_one_dataset)
+            self.dashboard.probe(epoch, step, key, self.model, test_data_loaders[key].dataset)
             self.save_best(epoch,iteration,step,losses_one_dataset_recorder,key,metric_one_dataset)
 
         if len(keys)>0 and self.config.get('save_avg',False):

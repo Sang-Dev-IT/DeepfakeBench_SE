@@ -142,7 +142,9 @@ def prepare_testing_data(config):
                 dataset=test_set,
                 batch_size=config['test_batchSize'],
                 shuffle=False,
-                num_workers=int(config['workers']),
+                # Its workers start while the train loader's are still alive; on Windows each one
+                # commits ~2 GB, so a config can lower this separately (0 = load in this process).
+                num_workers=int(config.get('test_workers', config['workers'])),
                 collate_fn=test_set.collate_fn,
                 drop_last = (test_name=='DeepFakeDetection'),
             )

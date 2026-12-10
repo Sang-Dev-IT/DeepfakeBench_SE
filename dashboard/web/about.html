@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giới thiệu | DeepfakeBench</title>
+  <meta name="theme-color" content="#0e1120">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="shell">
+    <main id="main" class="ab">
+
+      <!-- Banner: tiêu đề trang (common.js chèn, about.js chuyển vào đây) và robot nhảy qua từng khối của UCF -->
+      <section class="ab-banner" data-ab-banner>
+        <div class="hb-stage">
+          <svg class="hb-svg" data-hop aria-hidden="true"></svg>
+          <p class="hb-say" data-hop-say aria-live="off"></p>
+        </div>
+      </section>
+
+      <!-- UCF là gì: mỗi ảnh giả mang dấu riêng của kiểu giả và một phần dấu chung -->
+      <section class="ab-block" id="ucf">
+        <h2 class="ab-title">Dấu vết chung và dấu vết riêng</h2>
+        <p class="ab-lede">Mỗi kiểu giả có dấu riêng, các kiểu giả có chung một phần dấu.</p>
+        <figure class="ab-fig">
+          <span class="ab-tag">Minh họa</span>
+          <svg class="ab-field" data-field role="img" aria-label="Minh họa: mỗi chấm là một ảnh giả. Lõi vàng là dấu chung, gom về giữa. Vòng màu là dấu riêng, tản về nhóm của kiểu giả."></svg>
+          <figcaption class="ab-legend" data-field-legend></figcaption>
+        </figure>
+      </section>
+
+      <!-- Vấn đề: model thường bắt kiểu giả đã gặp, để lọt kiểu giả mới -->
+      <section class="ab-block" id="problem">
+        <h2 class="ab-title">Giới hạn của model thông thường</h2>
+        <p class="ab-lede">Model thường học dấu riêng của kiểu giả đã gặp. Gặp kiểu giả mới không có dấu đó, model để lọt.</p>
+        <figure class="ab-fig">
+          <span class="ab-tag">Minh họa</span>
+          <div class="ab-lanes" data-lanes></div>
+          <figcaption class="ab-legend">
+            <span><i class="ab-sw a"></i>Kiểu giả A, đã gặp khi học</span>
+            <span><i class="ab-sw b"></i>Kiểu giả B, chưa gặp</span>
+            <span><i class="ab-sw core"></i>Dấu chung, ảnh giả nào cũng có</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Kiến trúc: chạy từng bước -->
+      <section class="ab-block" id="steps">
+        <h2 class="ab-title">Kiến trúc UCF từng bước</h2>
+        <p class="ab-lede">Ảnh qua hai bộ mã hóa, tách thành dấu vết và nội dung. Dấu vết chia tiếp thành dấu chung và dấu riêng.</p>
+        <div class="ab-player" data-player>
+          <div class="ab-controls">
+            <ol class="ab-steps" data-steps></ol>
+            <div class="ab-buttons">
+              <button type="button" class="btn" data-prev>Trước</button>
+              <button type="button" class="btn" data-pause>Tạm dừng</button>
+              <button type="button" class="btn" data-next>Tiếp</button>
+            </div>
+          </div>
+          <p class="ab-say" data-say aria-live="polite"></p>
+          <div class="ab-net" data-net></div>
+        </div>
+      </section>
+
+      <!-- Hàm mất mát -->
+      <section class="ab-block" id="loss">
+        <h2 class="ab-title">Hàm mất mát của UCF</h2>
+        <p class="ab-lede">Tổng mất mát cộng bốn phần với trọng số khác nhau. Phần dấu chung nặng nhất vì nó quyết định kết quả.</p>
+        <div class="ab-weights" data-weights></div>
+        <p class="ab-formula">Tổng = chung + 0,1 × riêng + 0,3 × ráp ảnh + 0,05 × tương phản</p>
+        <div class="ab-losses" data-losses hidden>
+          <h3 class="ab-sub">Mất mát từng phần khi học</h3>
+          <p class="ab-note" data-loss-note></p>
+          <div class="ab-loss-grid" data-loss-grid></div>
+        </div>
+      </section>
+
+      <!-- Khi dùng và kết quả -->
+      <section class="ab-block" id="use">
+        <h2 class="ab-title">UCF khi chấm ảnh và kết quả</h2>
+        <p class="ab-lede">Khi chấm ảnh, UCF chỉ dùng nhánh dấu chung. Các nhánh còn lại chỉ có tác dụng lúc học.</p>
+        <div class="ab-use">
+          <div class="ab-use-net">
+            <p class="ab-mode" data-mode aria-live="polite">Lúc học</p>
+            <div class="ab-net small" data-net-use></div>
+          </div>
+          <div class="ab-results">
+            <div class="ab-stats" data-stats></div>
+            <p class="ab-honest" data-honest></p>
+            <p class="ab-links">
+              <a class="btn" href="workflow.html#one-image">Xem một ảnh đi qua model</a>
+              <a class="btn" href="results.html">Xem trang Kết quả</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <script type="module" src="js/about.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quy trình | DeepfakeBench</title>
+  <meta name="theme-color" content="#0e1120">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="shell">
+    <main id="main" class="wf">
+
+      <!-- Banner: tiêu đề trang (common.js chèn, workflow.js chuyển vào đây) trên bức tường ảnh mặt -->
+      <section class="wf-banner" data-banner>
+        <canvas class="bn-wall" data-wall aria-hidden="true"></canvas>
+        <p class="bn-count"><b data-bn-count>5.000</b><span>ảnh chọn từ 140.000 ảnh của bộ 140k Real and Fake Faces</span></p>
+      </section>
+
+      <!-- 1. Cả quy trình: bốn cảnh tự chạy nối nhau -->
+      <section class="wf-block" id="whole">
+        <div class="story" data-story>
+          <div class="story-top">
+            <ol class="story-steps">
+              <li><button type="button" data-step="0"><b>Dữ liệu</b><span>5.000 ảnh, chia học và kiểm tra</span><i></i></button></li>
+              <li><button type="button" data-step="1"><b>Huấn luyện</b><span>học trên 4.000 ảnh</span><i></i></button></li>
+              <li><button type="button" data-step="2"><b>Kiểm tra</b><span>1.000 ảnh mới</span><i></i></button></li>
+              <li><button type="button" data-step="3"><b>Sử dụng</b><span>một ảnh bất kỳ</span><i></i></button></li>
+            </ol>
+            <button type="button" class="btn story-pause" data-pause>Tạm dừng</button>
+          </div>
+
+          <div class="story-stage">
+            <div class="scene sc-data" data-scene data-say="5.000 ảnh khuôn mặt, ảnh nào cũng có sẵn nhãn thật hay giả. 4.000 ảnh để học, 1.000 ảnh để kiểm tra.">
+              <div class="pile" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="shelf">
+                <div class="shelf-row is-real"><span class="shelf-tag">Thật</span><div class="cards" data-cards="real"></div></div>
+                <div class="shelf-row is-fake"><span class="shelf-tag">Giả</span><div class="cards" data-cards="fake"></div></div>
+              </div>
+              <p class="sc-count"><b data-countup="5000">5.000</b><span>ảnh có nhãn</span><small>4.000 để học, 1.000 để kiểm tra</small></p>
+            </div>
+
+            <div class="scene sc-train" data-scene data-say="Model đoán từng ảnh rồi so với nhãn. Đoán sai thì sửa lại. Lặp lại với 4.000 ảnh.">
+              <div class="tr-card"><img data-train-face src="img/workflow/face.jpg" alt=""></div>
+              <i class="wf-arrow"></i>
+              <div class="model" aria-label="Model 5 tầng">
+                <span style="--i:0">Ảnh</span><span style="--i:1">Số</span><span style="--i:2">Lọc</span><span style="--i:3">Tách</span><span style="--i:4">Chấm</span>
+              </div>
+              <i class="wf-arrow"></i>
+              <div class="rounds">
+                <div class="round r1"><small>Lần 1</small><p>Model đoán <b class="is-real">Thật</b>, nhãn là <b class="is-fake">Giả</b></p><span class="mark bad">Sai, sửa lại</span></div>
+                <div class="round r2"><small>Lần 2</small><p>Model đoán <b class="is-fake">Giả</b>, nhãn là <b class="is-fake">Giả</b></p><span class="mark ok">Đúng</span></div>
+              </div>
+            </div>
+
+            <div class="scene sc-test" data-scene data-say="1.000 ảnh model chưa từng thấy. Không sửa nữa, chỉ đếm số câu đúng. Mỗi chấm là một ảnh.">
+              <canvas class="dots" data-dots aria-hidden="true"></canvas>
+              <div class="sc-count">
+                <p><b data-test-right>…</b><span>/ <span data-live="total">…</span> ảnh đúng</span></p>
+                <ul class="key"><li class="is-real">đúng</li><li class="is-fake">sai</li></ul>
+              </div>
+            </div>
+
+            <div class="scene sc-use" data-scene data-say="Một ảnh mới đi qua model. Model tô vùng nó chú ý và cho biết khả năng ảnh là giả.">
+              <div class="photo">
+                <img src="img/workflow/face.jpg" alt="Ảnh mới đưa vào model">
+                <img class="heat" src="img/workflow/heat.jpg" alt="">
+                <i class="scan"></i>
+              </div>
+              <div class="verdict">
+                <span class="stamp">Giả <span data-live="prob">…</span></span>
+                <div class="meter" data-meter><i></i></div>
+                <div class="meter-ends"><span>Thật</span><span>Giả</span></div>
+                <a href="#one-image">Xem ảnh này đi qua từng tầng</a>
+              </div>
+            </div>
+          </div>
+          <p class="story-say" data-caption aria-live="off"></p>
+        </div>
+      </section>
+
+      <!-- Kiến trúc DeepfakeBench: ba khối của bộ công cụ, phần dự án dùng sáng, phần chưa dùng mờ -->
+      <section class="wf-block" id="architecture">
+        <h2 class="wf-title">Kiến trúc DeepfakeBench</h2>
+        <p class="wf-lede">Ba khối xếp chồng, dữ liệu đi từ dưới lên. Ô sáng là phần dự án này dùng, ô mờ là phần có sẵn nhưng chưa dùng.</p>
+
+        <div class="ax" data-arch role="img" aria-label="Sơ đồ kiến trúc DeepfakeBench: xử lý dữ liệu, huấn luyện, đánh giá và phân tích"></div>
+        <p class="arch-src">Theo sơ đồ kiến trúc trong bài báo DeepfakeBench (Yan và cộng sự, NeurIPS 2023). <a href="https://arxiv.org/abs/2307.01426" target="_blank" rel="noopener">Xem bài báo gốc</a></p>
+      </section>
+
+      <!-- 2. Một ảnh đi qua model -->
+      <section class="wf-block" id="one-image">
+        <h2 class="wf-title">Một ảnh đi qua model</h2>
+        <p class="wf-lede">Model có <b>5 tầng</b>. Ảnh đi lần lượt qua từng tầng. Mỗi tầng nhận vào một thứ, làm một việc, rồi đưa ra một thứ.</p>
+
+        <div class="wf-rail">
+          <div class="wf-lane" aria-hidden="true">
+            <div class="wf-token"><img src="img/workflow/face.jpg" alt=""></div>
+          </div>
+          <ol class="wf-layers">
+            <li><button type="button" class="wf-layer"><img src="img/workflow/face.jpg" alt=""><span class="n">Tầng 1</span><b>Ảnh</b></button></li>
+            <li><button type="button" class="wf-layer"><img src="img/workflow/ch_r.jpg" alt=""><span class="n">Tầng 2</span><b>Số</b></button></li>
+            <li><button type="button" class="wf-layer"><img src="img/workflow/stage4.jpg" alt=""><span class="n">Tầng 3</span><b>Lọc</b></button></li>
+            <li><button type="button" class="wf-layer"><img src="img/workflow/common.jpg" alt=""><span class="n">Tầng 4</span><b>Tách</b></button></li>
+            <li><button type="button" class="wf-layer"><img src="img/workflow/heat.jpg" alt=""><span class="n">Tầng 5</span><b>Chấm</b></button></li>
+          </ol>
+        </div>
+
+        <div class="wf-stage">
+          <!-- tầng 1 -->
+          <div class="wf-detail" data-say="Tầng 1, Ảnh: khuôn mặt được cắt sát và thu về cùng một cỡ, 256 × 256 điểm ảnh.">
+            <div class="wf-col wf-in wf-pic"><span class="wf-tag">Vào</span><figure><img src="img/workflow/face.jpg" alt="Khuôn mặt do máy tạo"><figcaption>một khuôn mặt</figcaption></figure></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-do"><span class="wf-tag">Làm gì</span><p>Cắt sát khuôn mặt, thu về cùng một cỡ.</p></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-out wf-pic"><span class="wf-tag">Ra</span><figure><img src="img/workflow/face.jpg" alt=""><figcaption>1 ảnh, 256 × 256</figcaption></figure></div>
+          </div>
+
+          <!-- tầng 2 -->
+          <div class="wf-detail" data-say="Tầng 2, Số: máy không nhìn thấy ảnh. Mỗi điểm ảnh thành ba con số đỏ, xanh lá, xanh dương, nằm trong khoảng −1 đến 1.">
+            <div class="wf-col wf-in"><span class="wf-tag">Vào</span><figure><span class="wf-pick wf-px"><img src="img/workflow/face.jpg" alt=""><i data-pixel></i></span><figcaption>một điểm ảnh được chọn</figcaption></figure></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-do"><span class="wf-tag">Làm gì</span><p>Đổi mỗi điểm ảnh thành 3 con số.</p></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-out"><span class="wf-tag">Ra</span>
+              <div class="wf-chs">
+                <figure class="wf-ch"><img src="img/workflow/ch_r.jpg" alt=""><b data-live="r">…</b><figcaption>đỏ</figcaption></figure>
+                <figure class="wf-ch"><img src="img/workflow/ch_g.jpg" alt=""><b data-live="g">…</b><figcaption>xanh lá</figcaption></figure>
+                <figure class="wf-ch"><img src="img/workflow/ch_b.jpg" alt=""><b data-live="b">…</b><figcaption>xanh dương</figcaption></figure>
+              </div>
+              <small class="wf-note">196 608 con số cho cả ảnh</small>
+            </div>
+          </div>
+
+          <!-- tầng 3 -->
+          <div class="wf-detail" data-say="Tầng 3, Lọc: bộ lọc Xception đi qua bốn lớp để tìm dấu vết của ảnh giả. Càng vào sâu, bản đồ càng nhỏ nhưng càng nhiều loại dấu hiệu. Ô sáng là chỗ có phản ứng mạnh.">
+            <div class="wf-col wf-in"><span class="wf-tag">Vào</span><div class="wf-num"><b>196 608</b>con số</div></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-do"><span class="wf-tag">Làm gì</span><p>Lọc qua 4 lớp, tìm dấu vết của ảnh giả.</p></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-out"><span class="wf-tag">Ra</span>
+              <div class="wf-maps">
+                <figure class="wf-seq" style="--i:0;--w:62px"><img src="img/workflow/stage1.jpg" alt=""><b>63 × 63</b><figcaption>128 bản đồ</figcaption></figure>
+                <figure class="wf-seq" style="--i:1;--w:76px"><img src="img/workflow/stage2.jpg" alt=""><b>32 × 32</b><figcaption>256 bản đồ</figcaption></figure>
+                <figure class="wf-seq" style="--i:2;--w:90px"><img src="img/workflow/stage3.jpg" alt=""><b>16 × 16</b><figcaption>728 bản đồ</figcaption></figure>
+                <figure class="wf-seq" style="--i:3;--w:104px"><img src="img/workflow/stage4.jpg" alt=""><b>8 × 8</b><figcaption>512 bản đồ</figcaption></figure>
+              </div>
+            </div>
+          </div>
+
+          <!-- tầng 4 -->
+          <div class="wf-detail" data-say="Tầng 4, Tách: UCF tách dấu vết làm hai phần. Phần riêng đặc trưng cho từng kiểu giả, chỉ giúp lúc học. Phần chung có ở mọi kiểu giả, và là phần duy nhất đi tiếp để chấm điểm.">
+            <div class="wf-col wf-in"><span class="wf-tag">Vào</span><figure><img src="img/workflow/stage4.jpg" alt=""><figcaption>512 bản đồ dấu vết</figcaption></figure></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-do"><span class="wf-tag">Làm gì</span><p>Tách làm hai: dấu <b>chung</b> của mọi kiểu giả và dấu <b>riêng</b> của từng kiểu.</p></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-out"><span class="wf-tag">Ra</span>
+              <div class="wf-pair2">
+                <figure class="wf-skip wf-seq" style="--i:0"><img src="img/workflow/specific.jpg" alt=""><figcaption>Riêng: để học, không dùng chấm</figcaption></figure>
+                <figure class="wf-keep wf-seq" style="--i:1"><img src="img/workflow/common.jpg" alt=""><figcaption>Chung: đi tiếp</figcaption></figure>
+              </div>
+            </div>
+          </div>
+
+          <!-- tầng 5 -->
+          <div class="wf-detail" data-say="Tầng 5, Chấm: mỗi bản đồ chung được lấy trung bình thành một số. Từ 256 số đó model tính hai điểm, Thật và Giả. Điểm nào cao hơn thì nghiêng về bên đó, rồi đổi thành xác suất.">
+            <div class="wf-col wf-in"><span class="wf-tag">Vào</span><figure><img src="img/workflow/common.jpg" alt=""><figcaption>256 bản đồ chung</figcaption></figure></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-do"><span class="wf-tag">Làm gì</span><p>Mỗi bản đồ thành 1 số, từ 256 số tính ra hai điểm.</p></div>
+            <i class="wf-arrow"></i>
+            <div class="wf-col wf-out"><span class="wf-tag">Ra</span>
+              <div class="wf-scores">
+                <div class="is-real"><span>Điểm Thật</span><b data-live="score-real">…</b></div>
+                <div class="is-fake wf-win"><span>Điểm Giả</span><b data-live="score-fake">…</b></div>
+              </div>
+              <div class="wf-verdict">
+                <strong>Giả <span data-live="prob">…</span></strong>
+                <div class="wf-meter"><div class="wf-bar"></div><div class="wf-needle" data-needle></div></div>
+                <div class="wf-ends"><span class="is-real">Thật</span><span>50%</span><span class="is-fake">Giả</span></div>
+              </div>
+            </div>
+            <figure class="wf-heat"><img src="img/workflow/heat.jpg" alt="Vùng ảnh hưởng nhiều nhất tới điểm Giả"><figcaption>Vùng đỏ: nơi ảnh hưởng nhiều nhất tới điểm Giả (Grad-CAM). Không phải bằng chứng ảnh bị chỉnh sửa.</figcaption></figure>
+          </div>
+        </div>
+
+        <p class="wf-say" aria-live="off"></p>
+        <div class="wf-controls">
+          <button type="button" class="btn" data-go="-1">Trước</button>
+          <button type="button" class="btn primary" data-go="1">Tiếp</button>
+          <button type="button" class="btn" data-auto>Tạm dừng</button>
+        </div>
+      </section>
+
+      <!-- 3. Model học thế nào -->
+      <section class="wf-block" id="learn">
+        <h2 class="wf-title">Model học thế nào</h2>
+        <p class="wf-lede">Ban đầu model đoán bừa. Nó học bằng cách đoán, so với đáp án, rồi sửa. Lặp lại với <b>4.000 ảnh</b>.</p>
+        <ol class="wf-loop">
+          <li>
+            <h3>1. Đoán</h3>
+            <img src="img/workflow/face.jpg" alt="">
+            <p>Xem một ảnh, đoán Thật hay Giả.</p>
+          </li>
+          <li>
+            <h3>2. So đáp án</h3>
+            <div class="wf-chips"><span class="wf-chip is-real">đoán Thật</span><span class="wf-chip is-fake">đáp án Giả</span></div>
+            <p>Đáp án có sẵn. Đoán khác đáp án là sai.</p>
+          </li>
+          <li>
+            <h3>3. Sửa</h3>
+            <div class="wf-chip">sai thì chỉnh</div>
+            <p>Chỉnh nhẹ các con số bên trong để lần sau gần đáp án hơn.</p>
+          </li>
+          <li>
+            <h3>4. Lặp lại</h3>
+            <div class="wf-chip">5 lượt</div>
+            <p>Hết ảnh thì quay lại từ đầu, tổng cộng 5 lượt.</p>
+          </li>
+        </ol>
+        <p class="wf-back">Rồi quay lại bước 1.</p>
+
+        <div class="wf-help">
+          <h3>Chỉ lúc học: ép model tách dấu chung khỏi dấu riêng</h3>
+          <div class="wf-help-row">
+            <figure><img src="img/workflow/specific.jpg" alt=""><figcaption>dấu riêng</figcaption></figure>
+            <span class="wf-plus" aria-hidden="true">+</span>
+            <figure><img src="img/workflow/content.jpg" alt=""><figcaption>nội dung mặt</figcaption></figure>
+            <i class="wf-arrow"></i>
+            <div class="wf-box">ráp lại ảnh</div>
+            <i class="wf-arrow"></i>
+            <div class="wf-box">giống ảnh gốc?</div>
+          </div>
+          <p>Ráp lại mà lệch ảnh gốc thì model phải sửa. Nhờ vậy dấu riêng và dấu chung tách nhau thật. Lúc dùng, các phần này không tham gia kết luận. Bộ dữ liệu này chỉ có một kiểu giả, nên dấu riêng ít việc để làm.</p>
+        </div>
+        <div class="wf-links">
+          <a class="btn" href="index.html">Xem đường cong học thật</a>
+        </div>
+      </section>
+
+      <!-- 4. Kết quả -->
+      <section class="wf-block" id="result">
+        <h2 class="wf-title">Kết quả</h2>
+        <p class="wf-lede">Model chấm <b>1.000 ảnh mới</b>, chưa từng thấy lúc học.</p>
+        <div class="wf-result">
+          <div class="wf-score">
+            <b data-live="right">…</b>
+            <span>đúng trên <i data-live="total">…</i> ảnh</span>
+            <div class="wf-gauge"><i data-gauge></i></div>
+            <small>AUC <span data-live="auc">…</span> (càng gần 1 càng tốt)</small>
+          </div>
+          <div class="wf-matrix" role="table" aria-label="Bảng đoán đúng và sai">
+            <span></span><span class="h">đoán Thật</span><span class="h">đoán Giả</span>
+            <span class="h">ảnh Thật</span>
+            <div class="cell ok is-real"><b data-live="tn">…</b><span>đúng</span></div>
+            <div class="cell bad"><b data-live="fp">…</b><span>sai</span></div>
+            <span class="h">ảnh Giả</span>
+            <div class="cell bad"><b data-live="fn">…</b><span>sai</span></div>
+            <div class="cell ok is-real"><b data-live="tp">…</b><span>đúng</span></div>
+          </div>
+        </div>
+        <h3 class="wf-caveats-h">Con số này chưa chứng minh được</h3>
+        <ul class="wf-caveats">
+          <li>Dữ liệu chỉ có một kiểu làm giả, nên chưa biết model xử lý kiểu giả lạ ra sao.</li>
+          <li>Phiên bản tốt nhất được chọn trên chính 1.000 ảnh này, nên con số hơi lạc quan.</li>
+          <li>Bản đồ nóng chỉ cho biết model nhìn vào đâu, không chứng minh chỗ đó bị sửa.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/workflow.js"></script>
+</body>
+</html>

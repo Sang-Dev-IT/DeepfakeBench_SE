@@ -1,0 +1,148 @@
+/* Image check page, step by step (demo.html). Loaded after app.css and uses its colour tokens, buttons and
+   gallery thumbs; every class here starts with .st- so nothing leaks into other pages.
+   The 3D scene fills a wide "theater"; the caption, verdict and step bar sit on top of it. */
+
+/* ---------- the theater: wider than the page column, nearly the full screen ---------- */
+.st-theater {
+  --st-w: min(1600px, calc(100vw - 48px));
+  position: relative; width: var(--st-w); margin-left: calc(50% - var(--st-w) / 2);
+  height: clamp(580px, 84vh, 960px);
+  border: 1px solid var(--rule); border-radius: 18px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 30%, #1b2142 0%, var(--ink) 72%);
+}
+.st-view { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
+.st-view:active { cursor: grabbing; }
+.st-view > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* labels pinned to points in the scene */
+.st-labels { position: absolute; inset: 0; pointer-events: none; }
+.st-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font-size: 0.95rem; font-weight: 600; line-height: 1.2; color: var(--text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); font-variant-numeric: tabular-nums;
+}
+.st-label.pill {
+  padding: 5px 14px; border-radius: 999px; text-shadow: none;
+  background: rgba(21, 25, 49, 0.92); border: 1.5px solid var(--rule); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.st-label.small { font-size: 0.82rem; }
+.st-label.big { font-size: 1.45rem; padding: 8px 20px; }
+.st-label.spe { border-color: var(--violet); }
+.st-label.sha { border-color: var(--amber); }
+
+/* formulas: a math face, one formula per line, under the label they explain */
+.st-label:has(.eq) { border-radius: 12px; text-align: center; }
+.st-label .eq {
+  display: block; margin-top: 4px;
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif;
+  font-size: 1.02em; font-weight: 400; letter-spacing: 0.01em; color: #dfe4ff;
+}
+.st-label.formula { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif; font-weight: 400; }
+.st-label.formula > .eq:first-child { margin-top: 0; }
+.st-label.formula:not(.big) { padding: 7px 16px; font-size: 1.05rem; border-color: rgba(223, 228, 255, 0.35); }
+.st-label.big .eq { font-size: 0.6em; color: var(--muted); }
+.st-label :is(sub, sup) { font-size: 0.68em; line-height: 0; }
+.st-label i { font-style: italic; }
+
+/* before the first picture */
+.st-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 32px; pointer-events: none; }
+.st-empty p { margin: 0; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--rule); background: rgba(14, 17, 32, 0.8); color: var(--muted); }
+.st-theater.has-image .st-empty { display: none; }
+.st-theater:not(.has-image) :is(.st-caption, .st-bar, .st-drag) { display: none; }
+.st-nogl { position: absolute; inset: auto 0 45% 0; text-align: center; color: var(--muted); }
+
+/* ---------- caption: the step's title and its lines, arriving one by one ---------- */
+.st-caption {
+  position: absolute; top: 20px; left: 20px; width: min(440px, 34%);
+  padding: 18px 22px; border-radius: 14px; border: 1px solid var(--rule);
+  background: rgba(14, 17, 32, 0.8); backdrop-filter: blur(8px);
+}
+.st-kicker { margin: 0 0 4px; color: var(--amber); font-weight: 600; font-size: 0.9rem; }
+.st-title { margin: 0 0 14px; font-size: 1.7rem; }
+.st-beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.st-beats li {
+  position: relative; padding-left: 20px; line-height: 1.45;
+  transition: opacity 450ms cubic-bezier(0.33, 1, 0.68, 1), transform 450ms cubic-bezier(0.33, 1, 0.68, 1), color 450ms;
+}
+.st-beats li::before {
+  content: ""; position: absolute; left: 0; top: 0.55em; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); transition: background 300ms, box-shadow 300ms;
+}
+.st-beats li.next { opacity: 0; transform: translateY(8px); }
+.st-beats li.past { color: var(--muted); }
+.st-beats li.now::before { background: var(--amber); box-shadow: 0 0 0 4px rgba(255, 200, 87, 0.22); }
+
+/* ---------- verdict: lands at the end of step 5 ---------- */
+.st-verdict {
+  position: absolute; top: 20px; right: 20px; min-width: 240px; padding: 18px 24px; text-align: right;
+  border-radius: 14px; border: 1px solid var(--rule); background: rgba(14, 17, 32, 0.82); backdrop-filter: blur(8px);
+  opacity: 0; transform: translateY(12px); pointer-events: none;
+  transition: opacity 500ms cubic-bezier(0.33, 1, 0.68, 1), transform 500ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.st-verdict:empty { display: none; }
+.st-verdict.on { opacity: 1; transform: none; }
+.st-word {
+  display: block; font-family: "Bahnschrift Condensed", "Bahnschrift SemiCondensed", var(--font); font-stretch: condensed;
+  font-size: clamp(3.6rem, 6vw, 5.6rem); font-weight: 700; line-height: 0.9;
+}
+.st-word.fake { color: var(--fake); }
+.st-word.real { color: var(--real); }
+.st-prob { margin: 8px 0 10px; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin: 0 0 8px; color: var(--muted); }
+.st-hit { padding: 3px 12px; border: 1px solid var(--rule); border-radius: 999px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.st-hit.wrong { color: var(--text); border-color: var(--amber); }
+.st-meta { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- waiting for the model, and the drag hint ---------- */
+.st-waiting {
+  position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); margin: 0;
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px;
+  border-radius: 999px; border: 1px solid var(--rule); background: rgba(14, 17, 32, 0.9); font-weight: 600;
+}
+.st-waiting[hidden] { display: none; }
+.st-waiting i { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); animation: st-pulse 1s ease-in-out infinite alternate; }
+@keyframes st-pulse { to { opacity: 0.25; } }
+.st-drag { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); margin: 0; color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+
+/* ---------- the step bar: five steps with their progress, and the controls ---------- */
+.st-bar { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.st-tabs { flex: 1 1 620px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.st-tab {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px;
+  padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px;
+  background: rgba(14, 17, 32, 0.8); backdrop-filter: blur(6px);
+  color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.st-tab:disabled { opacity: 0.45; cursor: default; }
+.st-tab.done, .st-tab[aria-current] { color: var(--text); }
+.st-tab[aria-current] { border-color: var(--amber); }
+.st-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.st-tab-num { display: grid; place-items: center; width: 1.6em; height: 1.6em; border: 1px solid var(--rule); border-radius: 6px; font-size: 0.8rem; }
+.st-tab[aria-current] .st-tab-num { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+.st-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-tab-track { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.st-tab-bar { display: block; height: 100%; background: var(--amber); transform-origin: left; transform: scaleX(0); }
+.st-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-toggle { min-width: 8.5em; }
+
+/* ---------- below the theater ---------- */
+.st-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.st-message { margin: 0; color: var(--fake); }
+
+/* ---------- narrow screens: the scene on top, the caption and bar below it ---------- */
+@media (max-width: 900px) {
+  .st-theater { height: auto; display: flex; flex-direction: column; }
+  .st-view { position: relative; inset: auto; height: 62vh; min-height: 380px; }
+  .st-empty { position: absolute; }
+  .st-caption, .st-verdict, .st-bar { position: static; width: auto; margin: 12px 12px 0; }
+  .st-verdict { text-align: left; }
+  .st-tags { justify-content: flex-start; }
+  .st-bar { margin-bottom: 12px; }
+  .st-tab-name { display: none; }
+  .st-waiting { bottom: auto; top: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-beats li, .st-verdict { transition: none; }
+  .st-waiting i { animation: none; }
+}

@@ -1,5 +1,5 @@
 mode: train
-lmdb: True
+lmdb: False
 dry_run: false
 rgb_dir: './datasets/rgb'
 lmdb_dir:  './datasets/lmdb'
@@ -41,3 +41,6 @@ label_dict:
   # Roop
   roop_Real: 0
   roop_Fake: 1
+  # 140k Real and Fake Faces (Kaggle, images)
+  RealFake140k_real: 0
+  RealFake140k_fake: 1

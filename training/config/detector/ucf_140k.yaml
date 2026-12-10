@@ -1,0 +1,102 @@
+# UCF on the Kaggle 140k Real and Fake Faces subset (copy of ucf.yaml; the original is untouched).
+# Run: python training/train.py --detector_path training/config/detector/ucf_140k.yaml --no-save_feat
+# Differences from ucf.yaml: datasets, label_dict, batch sizes (4 GB VRAM), workers, save_feat. Data: 10000 real + 10000 fake train, 1000+1000 val, 1000+1000 test.
+# NOTE: this data has a single forgery type, so UCF's "specific" branch is trivially the same task as
+# the "common" branch. Use this to check the pipeline, not to judge UCF's generalization.
+
+# log dir (overridden by train_config.yaml)
+log_dir: ./logs/training/
+
+# model setting
+pretrained: ./training/pretrained/xception-b5690688.pth   # path to a pre-trained model, if using one
+model_name: ucf   # model name
+backbone_name: xception  # backbone name
+encoder_feat_dim: 512  # feature dimension of the backbone
+
+#backbone setting
+backbone_config:
+  mode: adjust_channel
+  num_classes: 2
+  inc: 3
+  dropout: false
+
+# dataset
+all_dataset: [RealFake140k]
+train_dataset: [RealFake140k]
+test_dataset: [RealFake140k]
+dataset_type: pair
+
+compression: c23  # compression-level for videos
+train_batchSize: 4   # pairs per step -> 8 images (2 Xception encoders + UNet on 4GB VRAM)
+test_batchSize: 8   # test batch size
+workers: 4   # data loading workers. Each Windows worker commits ~2 GB; 8 ran out of virtual memory when the test loader started
+test_workers: 0   # test set is 2000 images: load it in the trainer process, no extra ~2 GB workers
+frame_num: {'train': 1, 'test': 1}   # one image per folder, so 1 is all there is
+resolution: 256   # resolution of output image to network
+with_mask: false   # whether to include mask information in the input
+with_landmark: false   # whether to include facial landmark information in the input
+save_feat: false   # whether to save features
+
+# label settings (this dict takes priority over train_config.yaml, so it must list RealFake140k)
+label_dict:
+  RealFake140k_real: 0
+  RealFake140k_fake: 1
+
+# data augmentation
+use_data_augmentation: true  # Add this flag to enable/disable data augmentation
+data_aug:
+  flip_prob: 0.5
+  rotate_prob: 0.5
+  rotate_limit: [-10, 10]
+  blur_prob: 0.5
+  blur_limit: [3, 7]
+  brightness_prob: 0.5
+  brightness_limit: [-0.1, 0.1]
+  contrast_limit: [-0.1, 0.1]
+  quality_lower: 40
+  quality_upper: 100
+
+# mean and std for normalization
+mean: [0.5, 0.5, 0.5]
+std: [0.5, 0.5, 0.5]
+
+# optimizer config
+optimizer:
+  # choose between 'adam' and 'sgd'
+  type: adam
+  adam:
+    lr: 0.0002  # learning rate
+    beta1: 0.9  # beta1 for Adam optimizer
+    beta2: 0.999 # beta2 for Adam optimizer
+    eps: 0.00000001  # epsilon for Adam optimizer
+    weight_decay: 0.0005  # weight decay for regularization
+    amsgrad: false
+  sgd:
+    lr: 0.0002  # learning rate
+    momentum: 0.9  # momentum for SGD optimizer
+    weight_decay: 0.0005  # weight decay for regularization
+
+# training config
+lr_scheduler: null   # learning rate scheduler
+nEpochs: 3   # 10000 pairs -> 2500 steps per epoch (~2.5 h each on the 4 GB GPU)
+start_epoch: 0   # manual epoch number (useful for restarts)
+save_epoch: 1   # interval epochs for saving models
+rec_iter: 100   # interval iterations for recording
+logdir: ./logs   # folder to output images and logs
+manualSeed: 1024   # manual seed for random number generation
+save_ckpt: true   # whether to save checkpoint
+
+# loss function
+loss_func:
+ cls_loss: cross_entropy   # loss function to use
+ spe_loss: cross_entropy
+ con_loss: contrastive_regularization
+ rec_loss: l1loss
+losstype: null
+
+# metric
+metric_scoring: auc   # metric for evaluation (auc, acc, eer, ap)
+
+# cuda
+cuda: true   # whether to use CUDA acceleration
+cudnn: true   # whether to use CuDNN for convolution operations

@@ -19,9 +19,9 @@ train_dataset: [FaceForensics++]
 test_dataset: [Celeb-DF-v2, FaceShifter, DeeperForensics-1.0]
 
 compression: c23  # compression-level for videos
-train_batchSize: 32   # training batch size
-test_batchSize: 32   # test batch size
-workers: 8   # number of data loading workers
+train_batchSize: 4   # training batch size (CLIP ViT-L/14 on 4GB VRAM)
+test_batchSize: 8   # test batch size (CLIP ViT-L/14 on 4GB VRAM)
+workers: 4   # number of data loading workers (Windows)
 frame_num: {'train': 8, 'test': 8}   # number of frames to use per video in training and testing
 resolution: 224   # resolution of output image to network
 with_mask: false   # whether to include mask information in the input
@@ -71,7 +71,7 @@ rec_iter: 100   # interval iterations for recording
 logdir: ./logs   # folder to output images and logs
 manualSeed: 1024   # manual seed for random number generation
 save_ckpt: true   # whether to save checkpoint
-save_feat: true   # whether to save features
+save_feat: false   # whether to save features (saves disk)
 
 # loss function
 loss_func: cross_entropy   # loss function to use

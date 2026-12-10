@@ -1,0 +1,106 @@
+# UCF trained AND tested on Celeb-DF-v2 (copy of ucf.yaml; the original is untouched).
+# Run: python training/train.py --detector_path training/config/detector/ucf_celebdf.yaml --no-save_feat
+# Differences from ucf.yaml: datasets, label_dict, batch/frame sizes, workers, epochs.
+# NOTE: train and test are the same dataset (different videos), so this is an in-domain check,
+# not a test of UCF's cross-dataset generalization. Celeb-DF-v2 has one forgery type, so UCF's
+# "specific" branch is trivially the same task as the "common" branch.
+# Frame selection takes the FIRST frame_num frames of each video (see abstract_dataset.py).
+
+# log dir (overridden by train_config.yaml)
+log_dir: ./logs/training/
+
+# model setting
+pretrained: ./training/pretrained/xception-b5690688.pth   # path to a pre-trained model, if using one
+model_name: ucf   # model name
+backbone_name: xception  # backbone name
+encoder_feat_dim: 512  # feature dimension of the backbone
+
+#backbone setting
+backbone_config:
+  mode: adjust_channel
+  num_classes: 2
+  inc: 3
+  dropout: false
+
+# dataset
+all_dataset: [Celeb-DF-v2]
+train_dataset: [Celeb-DF-v2]
+test_dataset: [Celeb-DF-v2]
+dataset_type: pair
+
+compression: c23  # compression-level for videos
+train_batchSize: 4   # pairs per step -> 8 images (2 Xception encoders + UNet on 4GB VRAM)
+test_batchSize: 8   # test batch size
+workers: 4   # number of data loading workers (Windows)
+# The train set has ~180k fake frames at 32/video (~42 h per epoch), so use 1 frame per video:
+# 5639 fake videos -> 5639 pairs -> ~1410 steps per epoch. Test uses 4 frames per video so that
+# video-level AUC is meaningful (~2k test frames).
+frame_num: {'train': 1, 'test': 4}   # number of frames to use per video in training and testing
+resolution: 256   # resolution of output image to network
+with_mask: false   # whether to include mask information in the input
+with_landmark: false   # whether to include facial landmark information in the input
+save_feat: false   # whether to save features
+
+# label settings (this dict takes priority over train_config.yaml)
+label_dict:
+  CelebDFv2_real: 0
+  CelebDFv2_fake: 1
+
+# data augmentation
+use_data_augmentation: true  # Add this flag to enable/disable data augmentation
+data_aug:
+  flip_prob: 0.5
+  rotate_prob: 0.5
+  rotate_limit: [-10, 10]
+  blur_prob: 0.5
+  blur_limit: [3, 7]
+  brightness_prob: 0.5
+  brightness_limit: [-0.1, 0.1]
+  contrast_limit: [-0.1, 0.1]
+  quality_lower: 40
+  quality_upper: 100
+
+# mean and std for normalization
+mean: [0.5, 0.5, 0.5]
+std: [0.5, 0.5, 0.5]
+
+# optimizer config
+optimizer:
+  # choose between 'adam' and 'sgd'
+  type: adam
+  adam:
+    lr: 0.0002  # learning rate
+    beta1: 0.9  # beta1 for Adam optimizer
+    beta2: 0.999 # beta2 for Adam optimizer
+    eps: 0.00000001  # epsilon for Adam optimizer
+    weight_decay: 0.0005  # weight decay for regularization
+    amsgrad: false
+  sgd:
+    lr: 0.0002  # learning rate
+    momentum: 0.9  # momentum for SGD optimizer
+    weight_decay: 0.0005  # weight decay for regularization
+
+# training config
+lr_scheduler: null   # learning rate scheduler
+nEpochs: 3   # number of epochs to train for (~80 min each, plus evaluation)
+start_epoch: 0   # manual epoch number (useful for restarts)
+save_epoch: 1   # interval epochs for saving models
+rec_iter: 100   # interval iterations for recording
+logdir: ./logs   # folder to output images and logs
+manualSeed: 1024   # manual seed for random number generation
+save_ckpt: true   # whether to save checkpoint
+
+# loss function
+loss_func:
+ cls_loss: cross_entropy   # loss function to use
+ spe_loss: cross_entropy
+ con_loss: contrastive_regularization
+ rec_loss: l1loss
+losstype: null
+
+# metric
+metric_scoring: auc   # metric for evaluation (auc, acc, eer, ap)
+
+# cuda
+cuda: true   # whether to use CUDA acceleration
+cudnn: true   # whether to use CuDNN for convolution operations
